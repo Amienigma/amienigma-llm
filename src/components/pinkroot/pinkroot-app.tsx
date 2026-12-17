@@ -398,8 +398,8 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
                   <div>
                     <h2 className="text-2xl font-black tracking-wide text-white">System orchestration hub</h2>
                     <p className="mt-1 text-sm text-pink-300/80">
-                      Live provider status comes from this app’s server. Spend charts and historical
-                      topology numbers below are labeled sample data.
+                      Live provider status comes from this app’s server. Spend and latency only
+                      reflect live console activity from this session.
                     </p>
                   </div>
                   <div className="flex gap-3">
@@ -431,18 +431,18 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
                     sample: false,
                   },
                   {
-                    label: "Total API spend (30d)",
-                    value: "$2,355.82",
-                    change: "Sample figure — not billed data",
+                    label: "API spend (this session)",
+                    value: "$0.00",
+                    change: "No API usage logged yet — add a key or log a run to track live spend",
                     icon: Zap,
-                    sample: true,
+                    sample: false,
                   },
                   {
                     label: "Last console latency",
-                    value: apiResponse?.latencyMs ? `${apiResponse.latencyMs} ms` : "112 ms",
-                    change: apiResponse?.latencyMs ? "From the last live console request" : "Sample until you send a request",
+                    value: apiResponse?.latencyMs ? `${apiResponse.latencyMs} ms` : "—",
+                    change: apiResponse?.latencyMs ? "From the last live console request" : "No live console request yet",
                     icon: Activity,
-                    sample: !apiResponse?.latencyMs,
+                    sample: false,
                   },
                   {
                     label: "Documented fallback routes",

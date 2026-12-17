@@ -113,7 +113,7 @@ Never use a `VITE_` prefix for an API key or commit a real key.
 
 - `/` — existing chat, image, video, and Discover studio.
 - `/translator` — Attachment Translator from [amitranslation](https://github.com/Amienigma/amitranslation). It rewrites relationship messages with a safety check, then wording suggestions. Paste text or upload a `.txt`, `.md`, `.json`, or `.csv` file (max 80 KB / 12,000 characters). PDF and Word files are not supported, to avoid heavy document parsers. Requests go to `/api/translate`.
-- `/pinkroot` — PINKROOT provider console from [pinkroot](https://github.com/Amienigma/pinkroot). The vault and registry show which server keys are configured, never the values. The request console posts to `/api/console` and can only call configured providers (not an arbitrary URL). Plugins, sample spend, and the animated telemetry bars are labeled sample data. The standalone Linux WebSocket bash PTY, host password login, and installer script were not ported — they need a dedicated machine, not this Vercel app.
+- `/pinkroot` — PINKROOT provider console from [pinkroot](https://github.com/Amienigma/pinkroot). The vault and registry show which server keys are configured, never the values. The request console posts to `/api/console` and can only call configured providers (not an arbitrary URL). Dashboard spend and latency show live-only values ($0.00 and — until a console request runs). Plugins and the animated telemetry bars are labeled sample data. The standalone Linux WebSocket bash PTY, host password login, and installer script were not ported — they need a dedicated machine, not this Vercel app.
 
 `GET /api/providers` returns public provider status without secrets.
 
