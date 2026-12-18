@@ -31,6 +31,17 @@ export const Route = createRootRoute({
         href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap",
       },
     ],
+    // Google Analytics 4 (G-LDC3YK71R0) on every route via the root layout.
+    scripts: [
+      {
+        src: "https://www.googletagmanager.com/gtag/js?id=G-LDC3YK71R0",
+        async: true,
+      },
+      {
+        children:
+          "window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', 'G-LDC3YK71R0');",
+      },
+    ],
   }),
   component: () => (
     <html lang="en" className="light antialiased" suppressHydrationWarning>
