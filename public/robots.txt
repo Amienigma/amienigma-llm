@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://amienigma-llm.vercel.app/sitemap.xml
