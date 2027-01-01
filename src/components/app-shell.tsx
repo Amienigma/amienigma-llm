@@ -185,34 +185,30 @@ export function AppShell() {
     }
   }
 
-  async function runImagine(
-    convId: string,
-    assistantId: string,
+
+  async function imagineRequest(
     prompt: string,
     ratio: ImagineRatio,
-    signal: AbortSignal,
-  ) {
-    useOrbit.getState().patchMessage(convId, assistantId, {
-      content: "Creating an image…",
-    });
-    const res = await fetch("/api/imagine", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, ratio }),
-      signal,
-    });
-    const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-    if (!res.ok || !json.url) {
+    engine: string,
+    signal: AbortSignal | undefined,
+    onQueue: (text: string) => void,
+  ): Promise<string> {
+    let url: string;
+    try {
+      url = await imagineRequest(prompt, ratio, "auto", signal, (text) =>
+        useOrbit.getState().patchMessage(convId, assistantId, { content: text }),
+      );
+    } catch (err) {
       useOrbit.getState().patchMessage(convId, assistantId, {
         content: "",
-        error: json.error ?? "Could not create that image.",
+        error: err instanceof Error ? err.message : "Could not create that image.",
       });
       return;
     }
-    useOrbit.getState().addMedia({ kind: "image", url: json.url, prompt, ratio });
+    useOrbit.getState().addMedia({ kind: "image", url, prompt, ratio });
     useOrbit.getState().patchMessage(convId, assistantId, {
       content: "Here you go. Tap Animate if you want this still to move.",
-      imageUrl: json.url,
+      imageUrl: url,
       imagePrompt: prompt,
     });
   }
@@ -253,24 +249,18 @@ export function AppShell() {
     });
   }
 
-  async function generateFromStudio(prompt: string, ratio: ImagineRatio) {
+  async function generateFromStudio(prompt: string, ratio: ImagineRatio, engine = "auto") {
     if (imagineBusy) return;
     setImagineError(null);
     setImagineBusy(true);
     try {
-      const res = await fetch("/api/imagine", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, ratio }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !json.url) {
-        setImagineError(json.error ?? "Could not create that image.");
-        return;
-      }
-      useOrbit.getState().addMedia({ kind: "image", url: json.url, prompt, ratio });
-    } catch {
-      setImagineError("Could not create that image.");
+      const url = await imagineRequest(prompt, ratio, engine, undefined, (text) =>
+        setImagineError(text),
+      );
+      setImagineError(null);
+      useOrbit.getState().addMedia({ kind: "image", url, prompt, ratio });
+    } catch (err) {
+      setImagineError(err instanceof Error ? err.message : "Could not create that image.");
     } finally {
       setImagineBusy(false);
     }

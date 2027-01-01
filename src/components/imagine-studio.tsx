@@ -31,17 +31,18 @@ export function ImagineStudio({
   busy: boolean;
   error?: string | null;
   images: MediaItem[];
-  onGenerate: (prompt: string, ratio: ImagineRatio) => void;
+  onGenerate: (prompt: string, ratio: ImagineRatio, engine?: string) => void;
   onAnimate: (url: string, prompt: string) => void;
 }) {
   const [ratio, setRatio] = useState<ImagineRatio>("1:1");
+  const [engine, setEngine] = useState("auto");
   const stills = images.filter((m) => m.kind === "image");
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col px-4 py-6">
       <header className="mb-5">
         <h1 className="font-display text-2xl font-medium tracking-tight">Imagine</h1>
-        <p className="mt-1 text-sm text-fg-muted">Describe a scene. Amienigma will paint it.</p>
+        <p className="mt-1 text-sm text-fg-muted">Describe a scene. DarkRose paints it — free and unadulterated.</p>
       </header>
 
       <div className="rounded-lg border border-border bg-bg-elevated p-3 shadow-soft">
@@ -68,10 +69,29 @@ export function ImagineStudio({
               </button>
             ))}
           </div>
+          <div className="flex flex-wrap gap-1">
+            {[
+              { id: "auto", label: "Auto free" },
+              { id: "horde", label: "🔓 Horde uncensored" },
+              { id: "pollinations", label: "Pollinations fast" },
+            ].map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => setEngine(e.id)}
+                className={cn(
+                  "h-8 rounded-pill px-3 text-xs font-medium",
+                  engine === e.id ? "bg-fg text-bg" : "bg-bg-subtle text-fg-muted",
+                )}
+              >
+                {e.label}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             disabled={busy || draft.trim().length < 3}
-            onClick={() => onGenerate(draft.trim(), ratio)}
+            onClick={() => onGenerate(draft.trim(), ratio, engine)}
             className="h-10 rounded-pill bg-accent px-4 text-sm font-medium text-accent-fg transition-transform duration-150 active:scale-[0.96] disabled:opacity-40"
           >
             {busy ? "Creating…" : "Generate"}
