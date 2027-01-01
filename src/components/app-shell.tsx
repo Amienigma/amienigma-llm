@@ -193,6 +193,48 @@ export function AppShell() {
     signal: AbortSignal | undefined,
     onQueue: (text: string) => void,
   ): Promise<string> {
+    const res = await fetch("/api/imagine", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, ratio, engine }),
+      signal,
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      url?: string;
+      jobId?: string;
+      error?: string;
+    };
+    if (json.url) return json.url;
+    if (!json.jobId) throw new Error(json.error ?? "Could not create that image.");
+    for (let i = 0; i < 240; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      const check = await fetch(`/api/imagine?job=${json.jobId}`, { signal });
+      const state = (await check.json().catch(() => ({}))) as {
+        done?: boolean;
+        url?: string;
+        error?: string;
+        queuePosition?: number;
+        waitSeconds?: number;
+      };
+      if (state.url) return state.url;
+      if (state.done) throw new Error(state.error ?? "Could not create that image.");
+      onQueue(
+        `Queued on AI Horde (uncensored)${state.queuePosition ? ` · position ${state.queuePosition}` : ""}${state.waitSeconds ? ` · ~${Math.ceil(state.waitSeconds / 60)} min` : ""}…`,
+      );
+    }
+    throw new Error("The Horde queue is too long right now. Try again later.");
+  }
+
+  async function runImagine(
+    convId: string,
+    assistantId: string,
+    prompt: string,
+    ratio: ImagineRatio,
+    signal: AbortSignal,
+  ) {
+    useOrbit.getState().patchMessage(convId, assistantId, {
+      content: "Creating an image…",
+    });
     let url: string;
     try {
       url = await imagineRequest(prompt, ratio, "auto", signal, (text) =>
