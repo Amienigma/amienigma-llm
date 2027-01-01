@@ -31,9 +31,9 @@ export function AppShell() {
   const [busy, setBusy] = useState(false);
   const [modelChoice, setModelChoice] = useState<string>(() => {
     try {
-      return localStorage.getItem("amienigma-model-v2") ?? "auto";
+      return localStorage.getItem("amienigma-model-v3") ?? "uncensored";
     } catch {
-      return "studio";
+      return "uncensored";
     }
   });
   const [imagineBusy, setImagineBusy] = useState(false);
@@ -396,7 +396,7 @@ export function AppShell() {
             onChange={(e) => {
               setModelChoice(e.target.value);
               try {
-                localStorage.setItem("amienigma-model-v2", e.target.value);
+                localStorage.setItem("amienigma-model-v3", e.target.value);
               } catch {
                 /* ignore */
               }
@@ -404,7 +404,7 @@ export function AppShell() {
           >
             <option value="studio">Amienigma AI · Studio (keyed)</option>
             <option value="auto">Free chain · Auto (fallback)</option>
-            <option value="uncensored">🔓 Uncensored (fallback)</option>
+            <option value="uncensored">DarkRose · 🔓 Uncensored (fallback)</option>
             {FREE_MODELS.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
