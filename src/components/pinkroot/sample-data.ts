@@ -1,40 +1,8 @@
 export const SAMPLE_PLUGINS = [
-  {
-    id: "plug_1",
-    name: "Discord Webhook Notifier",
-    version: "v2.1.0",
-    category: "Alerts",
-    enabled: true,
-    perms: ["Read Vault Status", "Outbound Webhooks"],
-    desc: "Dispatches notifications for API errors or spend threshold alerts.",
-  },
-  {
-    id: "plug_2",
-    name: "Prometheus Telemetry Sync",
-    version: "v1.4.2",
-    category: "Metrics",
-    enabled: true,
-    perms: ["Read Metrics", "Expose HTTP Port"],
-    desc: "Exposes a scrapable /metrics endpoint in OpenTelemetry format.",
-  },
-  {
-    id: "plug_3",
-    name: "JWT Auth Security Gateway",
-    version: "v3.0.1",
-    category: "Security",
-    enabled: true,
-    perms: ["Interception", "Key Management"],
-    desc: "Enforces bearer token validation for proxied requests.",
-  },
-  {
-    id: "plug_4",
-    name: "Pinecone Vector Bridge",
-    version: "v0.9.5",
-    category: "Storage",
-    enabled: false,
-    perms: ["Outbound Webhooks"],
-    desc: "Syncs request embeddings with vector database collections.",
-  },
+  { id: "plug_1", name: "Free Server Health Monitor", version: "live", category: "Metrics", enabled: true, perms: ["/api/health"], desc: "Pings every free model server Pinkroot routes to, every 30 seconds, real latency." },
+  { id: "plug_2", name: "Uncensored Chain Router", version: "live", category: "Routing", enabled: true, perms: ["/api/console"], desc: "Console and terminal chat route to DarkRose on the free uncensored chain first." },
+  { id: "plug_3", name: "Audit Log Persistence", version: "live", category: "Storage", enabled: true, perms: ["localStorage"], desc: "Real console requests are logged and kept across visits on this device." },
+  { id: "plug_4", name: "Keyed Provider Vault", version: "live", category: "Security", enabled: true, perms: ["Server env only"], desc: "OpenRouter/xAI/OpenAI/Anthropic/Gemini keys stay in server env, never shown." },
 ];
 
 export const SAMPLE_AUDIT_LOGS = [
@@ -68,27 +36,10 @@ export const SAMPLE_AUDIT_LOGS = [
 ];
 
 export const SAMPLE_ORCH_RULES = [
-  {
-    id: 1,
-    name: "Primary LLM fallback chain",
-    trigger: "Configured provider fails or times out",
-    action: "OpenRouter → xAI → OpenAI → Anthropic → Gemini (first key that exists)",
-    status: "Documented",
-  },
-  {
-    id: 2,
-    name: "Server-only credentials",
-    trigger: "Any language-model call",
-    action: "Use environment variables. Never send keys to the browser.",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Sensitive data redaction",
-    trigger: "Provider or console errors",
-    action: "Return a sanitized message instead of upstream payloads.",
-    status: "Active",
-  },
+  { id: 1, name: "DarkRose uncensored first", trigger: "Console or terminal chat with no provider chosen", action: "free:horde-heretic (Qwen3.5 35B Heretic), then the rest of the free chain", status: "Active" },
+  { id: 2, name: "Free server fallback", trigger: "A free server errors or returns empty", action: "Fall through flm, free-ai, Pollinations, BlockRun, remaining Horde models", status: "Active" },
+  { id: 3, name: "Keyed providers on request", trigger: "A keyed provider is picked in the console", action: "Server env key only, never sent to the browser", status: "Active" },
+  { id: 4, name: "Health telemetry", trigger: "Every 30 seconds while Pinkroot is open", action: "Ping each free server /models endpoint, show real status + latency", status: "Active" },
 ];
 
 export const ENV_HINTS: Record<string, string> = {

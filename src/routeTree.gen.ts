@@ -14,6 +14,7 @@ import { Route as PinkrootRouteImport } from './routes/pinkroot'
 import { Route as TranslatorRouteImport } from './routes/translator'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiConsoleRouteImport } from './routes/api/console'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiImagineRouteImport } from './routes/api/imagine'
 import { Route as ApiProvidersRouteImport } from './routes/api/providers'
 import { Route as ApiTranslateRouteImport } from './routes/api/translate'
@@ -44,6 +45,11 @@ const ApiConsoleRoute = ApiConsoleRouteImport.update({
   path: '/api/console',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiImagineRoute = ApiImagineRouteImport.update({
   id: '/api/imagine',
   path: '/api/imagine',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/translator': typeof TranslatorRoute
   '/api/chat': typeof ApiChatRoute
   '/api/console': typeof ApiConsoleRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/imagine': typeof ApiImagineRoute
   '/api/providers': typeof ApiProvidersRoute
   '/api/translate': typeof ApiTranslateRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/translator': typeof TranslatorRoute
   '/api/chat': typeof ApiChatRoute
   '/api/console': typeof ApiConsoleRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/imagine': typeof ApiImagineRoute
   '/api/providers': typeof ApiProvidersRoute
   '/api/translate': typeof ApiTranslateRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/translator': typeof TranslatorRoute
   '/api/chat': typeof ApiChatRoute
   '/api/console': typeof ApiConsoleRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/imagine': typeof ApiImagineRoute
   '/api/providers': typeof ApiProvidersRoute
   '/api/translate': typeof ApiTranslateRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/translator'
     | '/api/chat'
     | '/api/console'
+    | '/api/health'
     | '/api/imagine'
     | '/api/providers'
     | '/api/translate'
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/translator'
     | '/api/chat'
     | '/api/console'
+    | '/api/health'
     | '/api/imagine'
     | '/api/providers'
     | '/api/translate'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/translator'
     | '/api/chat'
     | '/api/console'
+    | '/api/health'
     | '/api/imagine'
     | '/api/providers'
     | '/api/translate'
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   TranslatorRoute: typeof TranslatorRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiConsoleRoute: typeof ApiConsoleRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiImagineRoute: typeof ApiImagineRoute
   ApiProvidersRoute: typeof ApiProvidersRoute
   ApiTranslateRoute: typeof ApiTranslateRoute
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiConsoleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/imagine': {
       id: '/api/imagine'
       path: '/api/imagine'
@@ -221,6 +241,7 @@ const rootRouteChildren: RootRouteChildren = {
   TranslatorRoute: TranslatorRoute,
   ApiChatRoute: ApiChatRoute,
   ApiConsoleRoute: ApiConsoleRoute,
+  ApiHealthRoute: ApiHealthRoute,
   ApiImagineRoute: ApiImagineRoute,
   ApiProvidersRoute: ApiProvidersRoute,
   ApiTranslateRoute: ApiTranslateRoute,

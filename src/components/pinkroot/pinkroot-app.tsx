@@ -22,7 +22,7 @@ import {
   Terminal,
   Zap,
 } from "lucide-react";
-import { ENV_HINTS, SAMPLE_AUDIT_LOGS, SAMPLE_ORCH_RULES, SAMPLE_PLUGINS } from "./sample-data";
+import { ENV_HINTS, SAMPLE_ORCH_RULES, SAMPLE_PLUGINS } from "./sample-data";
 
 type ProviderPublic = {
   id: string;
@@ -50,7 +50,7 @@ type Tab =
 
 const NAV: Array<{ id: Tab; label: string; icon: typeof Activity; badge?: string }> = [
   { id: "dashboard", label: "Dashboard Overview", icon: Activity },
-  { id: "terminal", label: "Server Terminal", icon: Terminal, badge: "Sandbox" },
+  { id: "terminal", label: "Server Terminal", icon: Terminal, badge: "Live" },
   { id: "vault", label: "API Key Vault", icon: Key },
   { id: "registry", label: "Provider Registry", icon: Globe },
   { id: "console", label: "API Request Console", icon: Code },
@@ -81,14 +81,17 @@ export function PinkrootApp() {
   const [loadingProviders, setLoadingProviders] = useState(true);
   const [plugins, setPlugins] = useState(SAMPLE_PLUGINS);
   const [orchRules] = useState(SAMPLE_ORCH_RULES);
-  const [auditLogs, setAuditLogs] = useState(SAMPLE_AUDIT_LOGS);
+  const [auditLogs, setAuditLogs] = useState<Array<{id:string;timestamp:string;user:string;event:string;details:string;ip:string;severity:string}>>(() => {
+    try { return JSON.parse(localStorage.getItem("pinkroot-audit") ?? "[]"); } catch { return []; }
+  });
   const [auditSearch, setAuditSearch] = useState("");
-  const [cpuUsage, setCpuUsage] = useState(28);
-  const [ramUsage, setRamUsage] = useState(4.2);
-  const [netSpeed, setNetSpeed] = useState({ in: 412, out: 890 });
+  const [health, setHealth] = useState<null | {
+    ok: boolean; serverTime: string;
+    freeServers: Array<{name:string;ok:boolean;status:number;latencyMs:number}>;
+    keyedProviders: Array<{id:string;configured:boolean}>;
+  }>(null);
   const [telemetryLogs, setTelemetryLogs] = useState([
-    "[SAMPLE] Telemetry shown here is illustrative unless a live console request just ran.",
-    "[SYSTEM] Provider registry reads /api/providers and never returns key values.",
+    "[SYSTEM] Pinkroot is hooked to the free model servers. Health pings run against /api/health.",
   ]);
 
   const [consoleProvider, setConsoleProvider] = useState("");
@@ -105,9 +108,9 @@ export function PinkrootApp() {
   ]);
   const [activeTermTab, setActiveTermTab] = useState(1);
   const [termHistory, setTermHistory] = useState([
-    { tab: 1, text: "PINKROOT sandbox (no remote shell on this host)", type: "sys" },
-    { tab: 1, text: 'Type "help" or "status". Live Linux PTY access stays in the standalone pinkroot server.', type: "sys" },
-    { tab: 2, text: "This tab is also a local sandbox.", type: "sys" },
+    { tab: 1, text: "PINKROOT terminal — hooked to the free model servers", type: "sys" },
+    { tab: 1, text: 'Type "help", "status", "ping", "models", or "chat <message>".', type: "sys" },
+    { tab: 2, text: "Second tab, same live server.", type: "sys" },
   ]);
   const [termInput, setTermInput] = useState("");
   const termEndRef = useRef<HTMLDivElement | null>(null);
@@ -154,51 +157,77 @@ export function PinkrootApp() {
   }, [selectedProvider, consoleModel]);
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      setCpuUsage((prev) => Math.min(99, Math.max(12, Math.floor(prev + (Math.random() * 12 - 6)))));
-      setRamUsage((prev) => Number(Math.min(15.8, Math.max(2.1, prev + (Math.random() * 0.4 - 0.2))).toFixed(1)));
-      setNetSpeed({
-        in: Math.floor(350 + Math.random() * 300),
-        out: Math.floor(700 + Math.random() * 400),
-      });
-    }, 2000);
-    return () => window.clearInterval(interval);
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        if (!alive) return;
+        setHealth(data);
+        setTelemetryLogs((prev) => [
+          `[HEALTH] ${data.freeServers.filter((x: {ok:boolean}) => x.ok).length}/${data.freeServers.length} free servers up`,
+          ...prev.slice(0, 49),
+        ]);
+      } catch {
+        if (alive) setTelemetryLogs((prev) => ["[HEALTH] /api/health unreachable", ...prev.slice(0, 49)]);
+      }
+    };
+    void poll();
+    const interval = window.setInterval(poll, 30000);
+    return () => { alive = false; window.clearInterval(interval); };
   }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem("pinkroot-audit", JSON.stringify(auditLogs.slice(0, 100))); } catch { /* ignore */ }
+  }, [auditLogs]);
 
   useEffect(() => {
     termEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [termHistory, activeTermTab]);
 
-  const handleTermSubmit = (event: React.FormEvent) => {
+  const handleTermSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!termInput.trim()) return;
     const cmd = termInput.trim();
-    const next = [...termHistory, { tab: activeTermTab, text: `sandbox:~$ ${cmd}`, type: "cmd" }];
-    const clean = cmd.toLowerCase();
-    let responseText = "";
-    if (clean === "help") {
-      responseText = `Available sandbox commands:
-  help         - This menu
-  status       - Show configured providers (no secrets)
-  vault list   - Same as status
-  routes       - Show documented orchestration rules
-  clear        - Clear this tab
-The live bash PTY from standalone PINKROOT is not available on this Vercel app.`;
-    } else if (clean === "status" || clean === "vault list") {
-      responseText = providers
-        .map((item) => `[${item.configured ? "READY" : "UNSET"}] ${item.name} → ${ENV_HINTS[item.id] ?? item.id}`)
-        .join("\n");
-    } else if (clean === "routes") {
-      responseText = orchRules.map((rule) => `Rule #${rule.id}: ${rule.name} -> ${rule.action}`).join("\n");
-    } else if (clean === "clear") {
-      setTermHistory((prev) => prev.filter((item) => item.tab !== activeTermTab));
-      setTermInput("");
-      return;
-    } else {
-      responseText = `Sandbox cannot run \`${cmd}\`. Type "help" for available commands.`;
-    }
-    setTermHistory([...next, { tab: activeTermTab, text: responseText, type: "out" }]);
     setTermInput("");
+    const push = (text: string, type = "out") =>
+      setTermHistory((prev) => [...prev, { tab: activeTermTab, text, type }]);
+    push(`pinkroot:~$ ${cmd}`, "cmd");
+    const [head, ...rest] = cmd.split(/\s+/);
+    const clean = head.toLowerCase();
+    if (clean === "help") {
+      push("Live commands:\n  status          - providers ready (free servers + keyed)\n  ping            - health-check every free server now\n  models          - list models Pinkroot can route to\n  chat <message>  - talk to DarkRose on the uncensored chain\n  routes          - orchestration rules\n  clear           - clear this tab");
+    } else if (clean === "status" || clean === "vault") {
+      push(providers.map((i) => `[${i.configured ? "READY" : "UNSET"}] ${i.name} -> ${i.defaultModel}`).join("\n") || "No providers loaded yet.");
+    } else if (clean === "models") {
+      push(providers.map((i) => `${i.id}  ${i.models.join(", ")}`).join("\n"));
+    } else if (clean === "routes") {
+      push(orchRules.map((r) => `Rule #${r.id}: ${r.name} -> ${r.action}`).join("\n"));
+    } else if (clean === "clear") {
+      setTermHistory((prev) => prev.filter((i) => i.tab !== activeTermTab));
+    } else if (clean === "ping") {
+      push("Pinging free servers...");
+      try {
+        const data = await (await fetch("/api/health")).json();
+        setHealth(data);
+        push(data.freeServers.map((x: { name: string; ok: boolean; status: number; latencyMs: number }) =>
+          `${x.ok ? "UP  " : "DOWN"} ${x.name}  HTTP ${x.status}  ${x.latencyMs}ms`).join("\n"));
+      } catch { push("Health check failed."); }
+    } else if (clean === "chat") {
+      const msg = rest.join(" ");
+      if (!msg) { push("Usage: chat <message>"); return; }
+      push("DarkRose is thinking...");
+      try {
+        const res = await fetch("/api/console", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider: "free:horde-heretic", messages: [{ role: "user", content: msg }] }),
+        });
+        const data = await res.json();
+        push(data.content ?? data.error ?? "No answer.");
+      } catch { push("Chat request failed."); }
+    } else {
+      push(`Unknown command. Type "help".`);
+    }
   };
 
   const handleExecuteRequest = async () => {
@@ -289,7 +318,7 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
               </span>
             </div>
             <p className="hidden font-mono text-[11px] tracking-tight text-pink-400/80 sm:block">
-              Pretty interface. Shared Amienigma server.
+              Pretty interface. Hooked to the free model servers.
             </p>
           </div>
         </div>
@@ -311,7 +340,7 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
               type="button"
               onClick={() => {
                 setContentMode("ADVANCED");
-                showToast("Display mode only — it does not bypass server safety or change API calls.");
+                showToast("Display mode: ADVANCED");
               }}
               className={`flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold ${
                 contentMode === "ADVANCED" ? "bg-gradient-to-r from-rose-500 to-pink-500 text-white" : "text-pink-400"
@@ -424,9 +453,9 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   {
-                    label: "Configured server keys",
+                    label: "Servers ready",
                     value: loadingProviders ? "…" : String(configured.length),
-                    change: "Read from environment variables",
+                    change: "Free servers + keyed providers",
                     icon: Key,
                     sample: false,
                   },
@@ -478,11 +507,10 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
               <div>
                 <h2 className="flex items-center gap-2 text-xl font-extrabold text-white">
                   <Terminal className="h-5 w-5 text-pink-400" />
-                  Sandbox terminal
+                  Server terminal
                 </h2>
                 <p className="text-xs text-pink-300/70">
-                  Local command help only. The standalone PINKROOT Linux PTY and WebSocket shell are
-                  not part of this hosted app.
+                  Live against the app API and the free model servers: status, ping, models, chat.
                 </p>
               </div>
               <div className="flex items-center gap-2 rounded-xl border border-pink-500/30 bg-[#170a26] p-1">
@@ -522,11 +550,11 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
                   <div ref={termEndRef} />
                 </div>
                 <form onSubmit={handleTermSubmit} className="flex items-center gap-3 border-t border-pink-500/30 bg-[#11061f] p-3">
-                  <span className="text-sm font-bold text-emerald-400">sandbox:~$</span>
+                  <span className="text-sm font-bold text-emerald-400">pinkroot:~$</span>
                   <input
                     value={termInput}
                     onChange={(event) => setTermInput(event.target.value)}
-                    placeholder='Type "help", "status", or "vault list"'
+                    placeholder='Type "help", "ping", or "chat hello"'
                     className="flex-1 border-none bg-transparent font-mono text-xs text-pink-100 outline-none"
                   />
                   <button type="submit" className="rounded-lg bg-pink-500 px-4 py-1.5 text-xs font-bold text-white">
@@ -727,7 +755,7 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
               </h2>
               {orchRules.map((rule) => (
                 <div key={rule.id} className="rounded-3xl border border-pink-500/30 bg-[#150a24]/90 p-5">
-                  <div className="mb-2 font-mono text-[10px] text-pink-300">SAMPLE RULE #{rule.id}</div>
+                  <div className="mb-2 font-mono text-[10px] text-pink-300">RULE #{rule.id}</div>
                   <h3 className="text-base font-bold text-white">{rule.name}</h3>
                   <p className="mt-1 font-mono text-xs text-pink-300/80">TRIGGER: {rule.trigger}</p>
                   <p className="font-mono text-xs text-fuchsia-300">ACTION: {rule.action}</p>
@@ -743,25 +771,24 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
                 Telemetry
               </h2>
               <p className="text-xs text-pink-300/70">
-                CPU, RAM, and network bars are sample motion for the dashboard look. Console lines
-                appended after a live request are real.
+                Live health of the free model servers Pinkroot is hooked to, pinged through
+                /api/health every 30 seconds.
+                {health ? ` Last check ${new Date(health.serverTime).toLocaleTimeString()}.` : " First check running..."}
               </p>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {[
-                  ["CPU (sample)", `${cpuUsage}%`, cpuUsage],
-                  ["Memory (sample)", `${ramUsage} GB`, (ramUsage / 16) * 100],
-                  ["Network (sample)", `↓${netSpeed.in} KB/s ↑${netSpeed.out} KB/s`, (netSpeed.out / 1200) * 100],
-                ].map(([label, value, width]) => (
-                  <div key={String(label)} className="space-y-3 rounded-3xl border border-pink-500/30 bg-[#150a24]/90 p-5">
+                {(health?.freeServers ?? []).map((srv) => (
+                  <div key={srv.name} className="space-y-3 rounded-3xl border border-pink-500/30 bg-[#150a24]/90 p-5">
                     <div className="flex justify-between text-xs font-bold text-pink-300">
-                      <span>{label}</span>
-                      <span className="font-mono text-pink-400">{value}</span>
+                      <span>{srv.name}</span>
+                      <span className="font-mono text-pink-400">{srv.ok ? `UP · ${srv.latencyMs}ms` : "DOWN"}</span>
                     </div>
                     <div className="h-3 overflow-hidden rounded-full border border-pink-500/20 bg-pink-950">
-                      <div className="h-full bg-gradient-to-r from-pink-500 to-fuchsia-500" style={{ width: `${width}%` }} />
+                      <div className="h-full bg-gradient-to-r from-pink-500 to-fuchsia-500" style={{ width: srv.ok ? `${Math.max(8, 100 - Math.min(92, srv.latencyMs / 20))}%` : "4%" }} />
                     </div>
+                    <div className="font-mono text-[10px] text-pink-400/70">HTTP {srv.status || "—"}</div>
                   </div>
                 ))}
+                {!health && <p className="text-xs text-pink-300/70">Pinging servers...</p>}
               </div>
               <div className="h-72 space-y-2 overflow-y-auto rounded-3xl border border-pink-500/30 bg-[#09040e] p-4 font-mono text-xs">
                 {telemetryLogs.map((log, index) => (
@@ -778,7 +805,7 @@ The live bash PTY from standalone PINKROOT is not available on this Vercel app.`
               <h2 className="flex items-center gap-2 text-xl font-extrabold text-white">
                 <Database className="h-5 w-5 text-pink-400" />
                 Plugin suite
-                <span className="rounded-full border border-pink-500/30 px-2 py-0.5 text-[10px] text-pink-300">SAMPLE</span>
+                <span className="rounded-full border border-pink-500/30 px-2 py-0.5 text-[10px] text-pink-300">LIVE FEATURES</span>
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {plugins.map((plug) => (

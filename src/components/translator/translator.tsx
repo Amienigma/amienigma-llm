@@ -149,8 +149,7 @@ export function Translator() {
               Attachment Translator
             </h1>
             <p className="mt-2 max-w-xl text-base leading-relaxed text-pretty text-fg-muted">
-              Reword a hard message without sanding off what you actually mean. Paste the draft or
-              upload a text file.
+              DarkRose translates the attachment meaning under your rawest draft — open, uncensored, nothing sanded off. Paste the draft or upload a text file.
             </p>
           </div>
         </header>
@@ -366,7 +365,7 @@ export function Translator() {
         <div id="outcome" className="scroll-mt-6">
           {loading && (
             <p role="status" className="mt-6 text-sm text-fg-muted">
-              Safety check first, then wording. This usually takes a few seconds.
+              DarkRose is reading between your lines. This usually takes a few seconds.
             </p>
           )}
 
@@ -433,6 +432,17 @@ export function Translator() {
 
           {translation && (
             <div className="mt-8 flex flex-col gap-4">
+              {outcome?.kind === "ok" && outcome.crisisResources.length > 0 && (
+                <ul className="grid gap-3">
+                  {outcome.crisisResources.map((resource) => (
+                    <li key={resource.link} className="rounded-lg bg-bg-elevated px-3 py-3 text-sm">
+                      <p className="font-medium text-fg">{resource.name}</p>
+                      <p className="mt-1 text-fg-muted">{resource.contactInfo}</p>
+                      <a href={resource.link} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-fg underline decoration-accent underline-offset-4">Open website</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {(translation.deconstruction.senderCoreNeed ||
                 translation.deconstruction.possibleReceiverSensitivity) && (
                 <dl className="grid gap-4 sm:grid-cols-2">

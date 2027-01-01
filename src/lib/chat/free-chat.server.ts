@@ -1,4 +1,4 @@
-import { freeChain, type FreeModel } from "@/lib/chat/free-models";
+import { freeChain, type FreeModel } from "./free-models.ts";
 
 type Msg = { role: string; content: string };
 
@@ -105,4 +105,71 @@ async function tryProvider(
     }
   }
   return content.trim() ? content : reasoning;
+}
+
+// Non-streaming text completion over the free chain, for
+// server features (translator, Pinkroot console) that need
+// the raw reply instead of a streamed Response.
+export async function completeTextWithFreeChain(
+  system: string,
+  user: string,
+  choice: string,
+  maxTokens = 1200,
+): Promise<{ text: string; provider: string; model: string } | null> {
+  const chain = freeChain(choice);
+  for (const provider of chain) {
+    try {
+      const res = await fetch(provider.url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream, application/json",
+          ...(provider.auth ? { Authorization: `Bearer ${provider.auth}` } : {}),
+        },
+        body: JSON.stringify({
+          model: provider.model,
+          stream: true,
+          max_tokens: maxTokens,
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ],
+        }),
+      });
+      const raw = await res.text();
+      if (!res.ok) continue;
+      let content = "";
+      for (const line of raw.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const data = trimmed.slice(5).trim();
+        if (data === "[DONE]") continue;
+        try {
+          const json = JSON.parse(data) as {
+            choices?: { delta?: { content?: string }; message?: { content?: string } }[];
+          };
+          const d = json.choices?.[0]?.delta ?? json.choices?.[0]?.message;
+          if (d?.content) content += d.content;
+        } catch {
+          /* ignore partial JSON */
+        }
+      }
+      if (!content.trim()) {
+        try {
+          const whole = JSON.parse(raw) as {
+            choices?: { message?: { content?: string } }[];
+          };
+          content = whole.choices?.[0]?.message?.content ?? "";
+        } catch {
+          /* not JSON */
+        }
+      }
+      if (content.trim()) {
+        return { text: content.trim(), provider: provider.id, model: provider.model };
+      }
+    } catch {
+      /* try next provider */
+    }
+  }
+  return null;
 }

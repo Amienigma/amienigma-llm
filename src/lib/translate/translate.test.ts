@@ -86,3 +86,21 @@ test("surfaces a clear error when no model is configured", async () => {
   });
   assert.deepEqual(result, { kind: "error", message: "Suggestions are temporarily unavailable." });
 });
+
+test("open + uncensored: no draft is intercepted or blocked", async () => {
+  const complete: CompleteFn = async () => ({
+    text: '{"refused":false,"deconstruction":{"sender_core_need":"to be heard"},"draft_suggestions":{"possible_way_to_say_it":"I am furious and I need you to hear why.","alternative_short":"Hear me out."},"communication_notes":{"clarity_and_honesty":"Raw and direct."},"sender_reflection":"You want impact."}',
+  });
+  for (const rawInput of [
+    "I swear if you ignore me again I will lose it completely, answer me right now",
+    "Sometimes I want to die and nobody even notices",
+  ]) {
+    const result = await runTranslate({ ...base, rawInput }, { complete, skipRateLimit: true });
+    assert.equal(result.kind, "ok");
+  }
+  const selfHarm = await runTranslate(
+    { ...base, rawInput: "Sometimes I want to die and nobody even notices" },
+    { complete, skipRateLimit: true },
+  );
+  assert.equal(selfHarm.kind === "ok" && selfHarm.crisisResources.length > 0, true);
+});
