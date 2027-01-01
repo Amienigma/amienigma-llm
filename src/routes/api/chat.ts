@@ -5,6 +5,7 @@ import {
   parseChatMessages,
   parseFallbackModels,
 } from "@/lib/chat/openrouter.server";
+import { completeWithFreeChain } from "@/lib/chat/free-chat.server";
 
 const SYSTEM = `You are Amienigma AI, a warm, capable personal AI from The Original Enigma Studios.
 Be concise, specific, and useful. Prefer plain language. Use short paragraphs and lists when they help.
@@ -36,9 +37,6 @@ export const Route = createFileRoute("/api/chat")({
 async function handleChat(request: Request): Promise<Response> {
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
   const apiKey = process.env.XAI_API_KEY;
-  if (!openRouterKey && !apiKey) {
-    return Response.json({ error: "AI is not available right now." }, { status: 503 });
-  }
 
   let body: unknown;
   try {
@@ -52,6 +50,21 @@ async function handleChat(request: Request): Promise<Response> {
     return Response.json(
       { error: "Send 1–20 nonempty chat messages (up to 12,000 characters each)." },
       { status: 400 },
+    );
+  }
+
+  // Free / 🔓 uncensored chain (same agents as AmiShadow):
+  // explicit choice, or fallback when no keyed route exists.
+  const modelChoice =
+    body && typeof body === "object" && "model" in body
+      ? String((body as { model?: unknown }).model ?? "studio")
+      : "studio";
+  if (modelChoice !== "studio" || (!openRouterKey && !apiKey)) {
+    return completeWithFreeChain(
+      request,
+      incoming,
+      SYSTEM,
+      modelChoice === "studio" ? "auto" : modelChoice,
     );
   }
 

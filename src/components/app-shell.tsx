@@ -13,6 +13,7 @@ import { isImageIntent, isVideoIntent, wantsAnimateLastImage } from "@/lib/chat/
 import { applyTheme, ensureConversation, useOrbit } from "@/lib/chat/store";
 import type { ChatMessage, ImagineRatio, VideoDuration, VideoRatio } from "@/lib/chat/types";
 import { startVideo, waitForVideo } from "@/lib/chat/video";
+import { FREE_MODELS } from "@/lib/chat/free-models";
 import { cn, uid } from "@/lib/utils";
 
 export function AppShell() {
@@ -27,6 +28,13 @@ export function AppShell() {
   const library = useOrbit((s) => s.library);
 
   const [busy, setBusy] = useState(false);
+  const [modelChoice, setModelChoice] = useState<string>(() => {
+    try {
+      return localStorage.getItem("amienigma-model") ?? "studio";
+    } catch {
+      return "studio";
+    }
+  });
   const [imagineBusy, setImagineBusy] = useState(false);
   const [imagineError, setImagineError] = useState<string | null>(null);
   const [videoBusy, setVideoBusy] = useState(false);
@@ -140,7 +148,7 @@ export function AppShell() {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: history }),
+      body: JSON.stringify({ messages: history, model: modelChoice }),
       signal,
     });
 
@@ -373,6 +381,37 @@ export function AppShell() {
         )}
       </main>
 
+      {!hideComposer ? (
+        <div className="flex items-center gap-2 px-3 pb-1">
+          <img
+            src="/ai-avatar.jpg"
+            alt="Amienigma AI"
+            className="size-9 rounded-md object-cover"
+          />
+          <select
+            aria-label="AI model"
+            className="min-w-0 flex-1 rounded-md border border-border bg-bg-elevated px-2 py-2 text-sm text-fg"
+            value={modelChoice}
+            onChange={(e) => {
+              setModelChoice(e.target.value);
+              try {
+                localStorage.setItem("amienigma-model", e.target.value);
+              } catch {
+                /* ignore */
+              }
+            }}
+          >
+            <option value="studio">Amienigma AI · Studio (keyed)</option>
+            <option value="auto">Free chain · Auto (fallback)</option>
+            <option value="uncensored">🔓 Uncensored (fallback)</option>
+            {FREE_MODELS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       {!hideComposer ? (
         <Composer
           placeholder={composerPlaceholder}
