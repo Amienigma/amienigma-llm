@@ -41,12 +41,11 @@ export const Route = createFileRoute("/api/console")({
               ? "horde-heretic"
               : null;
         if (freeId) {
-          const free = await completeTextWithFreeChain(
-            SYSTEM,
-            messages.map((m) => `${m.role}: ${m.content}`).join("\n"),
-            freeId,
-            2048,
-          );
+          const transcript = messages.map((m) => `${m.role}: ${m.content}`).join("\n");
+          const free =
+            (await completeTextWithFreeChain(SYSTEM, transcript, freeId, 2048)) ??
+            (await completeTextWithFreeChain(SYSTEM, transcript, "uncensored", 2048)) ??
+            (await completeTextWithFreeChain(SYSTEM, transcript, "auto", 2048));
           if (!free) {
             return Response.json(
               { error: "That free server did not answer. Try another provider." },
