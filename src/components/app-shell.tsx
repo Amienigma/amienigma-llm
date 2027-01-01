@@ -14,6 +14,7 @@ import { applyTheme, ensureConversation, useOrbit } from "@/lib/chat/store";
 import type { ChatMessage, ImagineRatio, VideoDuration, VideoRatio } from "@/lib/chat/types";
 import { startVideo, waitForVideo } from "@/lib/chat/video";
 import { FREE_MODELS } from "@/lib/chat/free-models";
+import { AI_AVATAR } from "@/lib/chat/avatar";
 import { cn, uid } from "@/lib/utils";
 
 export function AppShell() {
@@ -384,7 +385,7 @@ export function AppShell() {
       {!hideComposer ? (
         <div className="flex items-center gap-2 px-3 pb-1">
           <img
-            src="/ai-avatar.jpg"
+            src={AI_AVATAR}
             alt="Amienigma AI"
             className="size-9 rounded-md object-cover"
           />
