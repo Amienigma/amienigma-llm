@@ -69,12 +69,16 @@ async function handleChat(request: Request): Promise<Response> {
   }
 
   if (openRouterKey) {
-    return completeWithOpenRouter(request, incoming, SYSTEM, {
+    const studio = await completeWithOpenRouter(request, incoming, SYSTEM, {
       apiKey: openRouterKey,
       model: process.env.OPENROUTER_MODEL?.trim(),
       fallbackModels: parseFallbackModels(process.env.OPENROUTER_FALLBACK_MODELS),
       siteUrl: process.env.OPENROUTER_SITE_URL?.trim(),
     });
+    // Keyed route busy/down (e.g. xAI/OpenRouter 429): fall
+    // through to the free chain instead of erroring out.
+    if (studio.ok) return studio;
+    return completeWithFreeChain(request, incoming, SYSTEM, "auto");
   }
 
   const res = await fetch("https://api.x.ai/v1/chat/completions", {
@@ -99,7 +103,8 @@ async function handleChat(request: Request): Promise<Response> {
       res.status === 429
         ? "Amienigma is busy. Try again in a moment."
         : errText.slice(0, 200) || `Could not reach Amienigma (${res.status}).`;
-    return Response.json({ error: msg }, { status: 502 });
+    void msg;
+    return completeWithFreeChain(request, incoming, SYSTEM, "auto");
   }
 
   const encoder = new TextEncoder();

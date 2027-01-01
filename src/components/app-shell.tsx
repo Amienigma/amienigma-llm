@@ -31,7 +31,7 @@ export function AppShell() {
   const [busy, setBusy] = useState(false);
   const [modelChoice, setModelChoice] = useState<string>(() => {
     try {
-      return localStorage.getItem("amienigma-model") ?? "studio";
+      return localStorage.getItem("amienigma-model-v2") ?? "auto";
     } catch {
       return "studio";
     }
@@ -396,7 +396,7 @@ export function AppShell() {
             onChange={(e) => {
               setModelChoice(e.target.value);
               try {
-                localStorage.setItem("amienigma-model", e.target.value);
+                localStorage.setItem("amienigma-model-v2", e.target.value);
               } catch {
                 /* ignore */
               }
