@@ -13,6 +13,11 @@ const HORDE_MODELS = [
   "CyberRealistic Pony",
   "Deliberate",
   "AlbedoBase XL (SDXL)",
+  "Juggernaut XL",
+  "Flux.1-Schnell fp8 (Compact)",
+  "Z-Image-Turbo",
+  "AMPonyXL",
+  "NTR MIX IL-Noob XL",
 ];
 const HORDE_HEADERS = {
   "Content-Type": "application/json",
@@ -73,6 +78,24 @@ async function hordeSubmit(
   } catch {
     return null;
   }
+}
+
+async function ovhImage(prompt: string, ratio: string): Promise<string | null> {
+  const size = ratio === "16:9" ? "1792x1024" : ratio === "9:16" ? "1024x1792" : "1024x1024";
+  try {
+    const res = await fetch("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/images/generations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "stable-diffusion-xl-base-v10", prompt, n: 1, size }),
+      signal: AbortSignal.timeout(90_000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: { url?: string; b64_json?: string }[] };
+    const d = json.data?.[0];
+    if (d?.url) return d.url;
+    if (d?.b64_json) return `data:image/png;base64,${d.b64_json}`;
+    return null;
+  } catch { return null; }
 }
 
 async function xai(prompt: string, ratio: string): Promise<string | null> {
@@ -168,9 +191,16 @@ export const Route = createFileRoute("/api/imagine")({
           if (job) return Response.json({ ...job, provider: "ai-horde" }, { status: 202 });
           return Response.json({ error: "AI Horde did not accept the job." }, { status: 502 });
         }
+        if (engine === "ovh") {
+          const img = await ovhImage(prompt, ratio);
+          if (img) return Response.json({ url: img, provider: "ovh", model: "stable-diffusion-xl" });
+          return Response.json({ error: "OVH anonymous tier is rate-limited right now." }, { status: 502 });
+        }
         if (engine !== "xai") {
           const img = await pollinations(prompt, ratio);
           if (img) return Response.json({ url: img, provider: "pollinations", model: "sana" });
+          const ovh = await ovhImage(prompt, ratio);
+          if (ovh) return Response.json({ url: ovh, provider: "ovh", model: "stable-diffusion-xl" });
           if (engine === "pollinations") {
             return Response.json(
               { error: "Pollinations is rate-limited right now. Try the Horde engine." },

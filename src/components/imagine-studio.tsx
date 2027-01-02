@@ -71,8 +71,9 @@ export function ImagineStudio({
           </div>
           <div className="flex flex-wrap gap-1">
             {[
-              { id: "auto", label: "Auto free" },
-              { id: "horde", label: "🔓 Horde uncensored" },
+              { id: "auto", label: "Auto free ∞" },
+              { id: "horde", label: "🔓 Horde uncensored ∞" },
+              { id: "ovh", label: "OVH SDXL" },
               { id: "pollinations", label: "Pollinations fast" },
             ].map((e) => (
               <button
@@ -101,6 +102,12 @@ export function ImagineStudio({
 
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
 
+      <p className="mt-3 text-xs text-fg-muted">
+        Unlimited doors (no API, opens in browser):{" "}
+        <a className="underline" href="https://perchance.org/ai-text-to-image-generator" target="_blank" rel="noopener noreferrer">Perchance ∞</a>
+        {" · "}
+        <a className="underline" href="https://raphael.app" target="_blank" rel="noopener noreferrer">Raphael ∞</a>
+      </p>
       <div className="mt-4 flex flex-wrap gap-2">
         {PRESETS.map((p) => (
           <button

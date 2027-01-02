@@ -19,7 +19,7 @@ const HORDE_ANON = "0000000000";
 export const FREE_MODELS: FreeModel[] = [
   {
     id: "horde-heretic",
-    name: "🔓 Qwen3.5 35B Heretic (Horde)",
+    name: "🔓 Qwen3.5 35B Heretic (Horde) ∞",
     url: HORDE,
     model: "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
     auth: HORDE_ANON,
@@ -52,7 +52,7 @@ export const FREE_MODELS: FreeModel[] = [
   },
   {
     id: "horde-qwen4",
-    name: "🔓 Qwen4 35B (Horde)",
+    name: "🔓 Qwen4 35B (Horde) ∞",
     url: HORDE,
     model: "koboldcpp/Qwen4-35B-A3B",
     auth: HORDE_ANON,
@@ -60,7 +60,7 @@ export const FREE_MODELS: FreeModel[] = [
   },
   {
     id: "horde-lumimaid",
-    name: "🔓 Lumimaid 8B (Horde)",
+    name: "🔓 Lumimaid 8B (Horde) ∞",
     url: HORDE,
     model: "koboldcpp/Llama-3-Lumimaid-8B-v0.1",
     auth: HORDE_ANON,
@@ -68,7 +68,7 @@ export const FREE_MODELS: FreeModel[] = [
   },
   {
     id: "horde-stheno",
-    name: "🔓 Stheno 8B (Horde)",
+    name: "🔓 Stheno 8B (Horde) ∞",
     url: HORDE,
     model: "koboldcpp/L3-8B-Stheno-v3.2",
     auth: HORDE_ANON,
@@ -76,11 +76,29 @@ export const FREE_MODELS: FreeModel[] = [
   },
   {
     id: "horde-meromero",
-    name: "🔓 MeroMero 26B uncensored (Horde)",
+    name: "🔓 MeroMero 26B uncensored (Horde) ∞",
     url: HORDE,
     model: "koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic",
     auth: HORDE_ANON,
     uncensored: true,
+  },
+  {
+    id: "ovh-qwen38",
+    name: "OVH · Qwen3.8 27B (anonymous)",
+    url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+    model: "Qwen3.8-27B",
+  },
+  {
+    id: "ovh-deepseek",
+    name: "OVH · DeepSeek V4.1 Flash (anonymous)",
+    url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+    model: "DeepSeek-V4.1-Flash-1017",
+  },
+  {
+    id: "ovh-gptoss",
+    name: "OVH · GPT-OSS 120B (anonymous)",
+    url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+    model: "gpt-oss-120b",
   },
   {
     id: "blockrun-ultra",
